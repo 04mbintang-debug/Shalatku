@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 fun PrayerTimesSection(
     state: PrayerTimesUiState,
     onRefresh: () -> Unit,
+    onPrayerClick: (Prayer) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(modifier.fillMaxWidth()) {
@@ -23,7 +24,7 @@ fun PrayerTimesSection(
             }
             is PrayerTimesUiState.Success -> {
                 state.times.forEach { prayer ->
-                    PrayerCard(prayer)
+                    PrayerCard(prayer = prayer, onClick = { onPrayerClick(prayer) })
                 }
                 Spacer(Modifier.height(16.dp))
                 Button(onClick = onRefresh) {

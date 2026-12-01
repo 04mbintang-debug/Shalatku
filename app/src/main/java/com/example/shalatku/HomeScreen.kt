@@ -1,5 +1,6 @@
 package com.example.shalatku
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -12,6 +13,7 @@ fun HomeScreen(
     prayers: List<Prayer>,
     prayerTimes: PrayerTimesUiState = PrayerTimesUiState.Success(prayers),
     onRefreshPrayerTimes: () -> Unit = {},
+    onPrayerClick: (Prayer) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
 
@@ -20,16 +22,17 @@ fun HomeScreen(
         Text("Today's prayer times", style = MaterialTheme.typography.bodyMedium)
         
         Spacer(Modifier.height(16.dp))
-        PrayerTimesSection(state = prayerTimes, onRefresh = onRefreshPrayerTimes)
+        PrayerTimesSection(state = prayerTimes, onRefresh = onRefreshPrayerTimes, onPrayerClick = onPrayerClick)
     }
 }
 
 @Composable
-fun PrayerCard(prayer: Prayer) {
+fun PrayerCard(prayer: Prayer, onClick: () -> Unit = {}) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 4.dp)
+            .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
