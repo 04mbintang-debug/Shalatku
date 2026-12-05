@@ -6,4 +6,10 @@ import kotlinx.serialization.Serializable
 object Home
 
 @Serializable
+object Tracker
+
+@Serializable
+object Tasbih
+
+@Serializable
 data class PrayerDetail(val name: String)
