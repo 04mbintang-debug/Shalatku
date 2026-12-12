@@ -14,6 +14,12 @@ fun HomeScreen(
     prayerTimes: PrayerTimesUiState = PrayerTimesUiState.Success(prayers),
     onRefreshPrayerTimes: () -> Unit = {},
     onPrayerClick: (Prayer) -> Unit = {},
+    isLoading: Boolean = false,
+    errorMessage: String? = null,
+    reminder: String? = null,
+    onLoad: () -> Unit = {},
+    onLoadWithError: () -> Unit = {},
+    onCancel: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
 
@@ -22,6 +28,20 @@ fun HomeScreen(
         Text("Today's prayer times", style = MaterialTheme.typography.bodyMedium)
         
         Spacer(Modifier.height(16.dp))
+        if (isLoading) {
+            CircularProgressIndicator()
+        }
+        errorMessage?.let { msg ->
+            Text("Error: $msg", color = MaterialTheme.colorScheme.error)
+        }
+        reminder?.let { r ->
+            Text(r, style = MaterialTheme.typography.bodySmall)
+        }
+        Row {
+            Button(onClick = onLoad) { Text("Load") }
+            Button(onClick = onLoadWithError) { Text("Load (fail)") }
+            Button(onClick = onCancel) { Text("Cancel") }
+        }
         PrayerTimesSection(state = prayerTimes, onRefresh = onRefreshPrayerTimes, onPrayerClick = onPrayerClick)
     }
 }
