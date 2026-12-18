@@ -23,8 +23,12 @@ class PrayerRepository {
 
     suspend fun getReminder(): String =
         withContext(Dispatchers.IO) {
-            delay(1000L) // a second, independent slow call
-            "Reminder: don't forget to recite Al-Fatihah with presence of heart."
+            try {
+                val reminder = RetrofitClient.api.getReminder(1)
+                reminder.title
+            } catch (e: IOException) {
+                throw e // let the ViewModel's existing catch(IOException) handle it - no change needed there
+            }
         }
 
     suspend fun getQiblaDirection(): Double =
