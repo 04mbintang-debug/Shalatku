@@ -48,9 +48,8 @@ class PrayerRepository {
             }
         }
 
-    suspend fun getQiblaDirection(): Double =
+    suspend fun getQiblaDirection(latitude: Double, longitude: Double): Double =
         withContext(Dispatchers.IO) {
-            delay(1500L) // a third, independent slow call
-            295.0 // approximate Qibla bearing (degrees from North) from Indonesia
+            AladhanClient.api.getQibla(latitude, longitude).data.direction
         }
 }

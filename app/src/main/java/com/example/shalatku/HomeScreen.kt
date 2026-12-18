@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 
 @Composable
 fun HomeScreen(
@@ -17,6 +18,7 @@ fun HomeScreen(
     isLoading: Boolean = false,
     errorMessage: String? = null,
     reminder: String? = null,
+    qiblaDirection: Double? = null,
     onLoad: () -> Unit = {},
     onLoadWithError: () -> Unit = {},
     onCancel: () -> Unit = {},
@@ -36,6 +38,9 @@ fun HomeScreen(
         }
         reminder?.let { r ->
             Text(r, style = MaterialTheme.typography.bodySmall)
+        }
+        qiblaDirection?.let { degrees ->
+            Text("Qibla direction: ${degrees.roundToInt()}° from true North")
         }
         Row {
             Button(onClick = onLoad) { Text("Load") }

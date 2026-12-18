@@ -60,6 +60,19 @@ class SalatKuViewModel(
         // one-shot load at app start so the real schedule shows right away
         // (placed after loadJob so the first load can still be cancelled)
         loadPrayers()
+        loadQibla()
+    }
+
+    fun loadQibla() {
+        viewModelScope.launch {
+            try {
+                val (lat, lon) = currentLocation()
+                val direction = repository.getQiblaDirection(lat, lon)
+                _uiState.update { it.copy(qiblaDirection = direction) }
+            } catch (e: IOException) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
     }
 
     fun loadPrayers(shouldFail: Boolean = false) {
@@ -77,16 +90,13 @@ class SalatKuViewModel(
                         }
                     }
                     val reminderDeferred = async { repository.getReminder() }
-                    val qiblaDeferred = async { repository.getQiblaDirection() }
                     val prayers = prayersDeferred.await()
                     val reminder = reminderDeferred.await()
-                    val qibla = qiblaDeferred.await()
                     _uiState.update {
                         it.copy(
                             prayers = prayers,
                             prayerTimes = PrayerTimesUiState.Success(prayers),
                             reminder = reminder,
-                            qiblaDirection = qibla,
                             isLoading = false
                         )
                     }
