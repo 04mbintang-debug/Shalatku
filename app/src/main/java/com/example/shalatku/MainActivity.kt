@@ -12,8 +12,11 @@ import androidx.compose.material.icons.filled.Home as HomeIcon
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -22,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.example.shalatku.data.DatabaseProvider
 import com.example.shalatku.ui.theme.ShalatkuTheme
 
 class MainActivity : ComponentActivity() {
@@ -51,7 +55,14 @@ fun NavController.navigateToTopLevel(destination: Any) {
 }
 
 @Composable
-fun ShalatkuApp(viewModel: SalatKuViewModel = viewModel()) {
+fun ShalatkuApp(
+    viewModel: SalatKuViewModel = run {
+        val context = LocalContext.current
+        viewModel(factory = viewModelFactory {
+            initializer { SalatKuViewModel(DatabaseProvider.getDatabase(context).prayerLogDao()) }
+        })
+    }
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()

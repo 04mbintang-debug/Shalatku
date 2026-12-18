@@ -2,6 +2,8 @@ package com.example.shalatku
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.shalatku.data.PrayerLogDao
+import com.example.shalatku.data.PrayerLogEntry
 import com.example.shalatku.data.PrayerRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -13,13 +15,26 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
+import java.time.LocalDate
 
 class SalatKuViewModel(
+    private val dao: PrayerLogDao,
     private val repository: PrayerRepository = PrayerRepository()
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SalatKuUiState())
     val uiState: StateFlow<SalatKuUiState> = _uiState.asStateFlow()
+
+    private val today: String get() = LocalDate.now().toString()
+
+    init {
+        viewModelScope.launch {
+            dao.observeByDate(today).collect { entries ->
+                val done = entries.filter { it.isDone }.map { it.prayerName }
+                _uiState.update { it.copy(donePrayers = done) }
+            }
+        }
+    }
 
     private var loadJob: Job? = null
 
@@ -78,14 +93,12 @@ class SalatKuViewModel(
     }
 
     fun togglePrayer(name: String) {
-        _uiState.update { state ->
-            val done = if (name in state.donePrayers) {
-                state.donePrayers - name
-            } else {
-                state.donePrayers + name
-            }
-            state.copy(donePrayers = done)
+        val isCurrentlyDone = _uiState.value.donePrayers.contains(name)
+        viewModelScope.launch {
+            dao.upsert(PrayerLogEntry(prayerName = name, date = today, isDone = !isCurrentlyDone))
         }
+        // no direct _uiState.update{} here anymore - the init{} collector above is now
+        // the only place donePrayers gets set, driven by Room, not by this function directly
     }
 
     fun clearPrayers() {
