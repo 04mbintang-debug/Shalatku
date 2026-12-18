@@ -26,6 +26,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.shalatku.data.DatabaseProvider
+import com.example.shalatku.data.SalatKuSettingsRepository
 import com.example.shalatku.ui.theme.ShalatkuTheme
 
 class MainActivity : ComponentActivity() {
@@ -59,7 +60,12 @@ fun ShalatkuApp(
     viewModel: SalatKuViewModel = run {
         val context = LocalContext.current
         viewModel(factory = viewModelFactory {
-            initializer { SalatKuViewModel(DatabaseProvider.getDatabase(context).prayerLogDao()) }
+            initializer {
+                SalatKuViewModel(
+                    dao = DatabaseProvider.getDatabase(context).prayerLogDao(),
+                    settingsRepository = SalatKuSettingsRepository(context.applicationContext)
+                )
+            }
         })
     }
 ) {

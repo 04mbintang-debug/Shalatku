@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.shalatku.data.PrayerLogDao
 import com.example.shalatku.data.PrayerLogEntry
 import com.example.shalatku.data.PrayerRepository
+import com.example.shalatku.data.SalatKuSettingsRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -19,6 +20,7 @@ import java.time.LocalDate
 
 class SalatKuViewModel(
     private val dao: PrayerLogDao,
+    private val settingsRepository: SalatKuSettingsRepository,
     private val repository: PrayerRepository = PrayerRepository()
 ) : ViewModel() {
 
@@ -28,6 +30,12 @@ class SalatKuViewModel(
     private val today: String get() = LocalDate.now().toString()
 
     init {
+        viewModelScope.launch {
+            settingsRepository.roundSize.collect { size ->
+                _uiState.update { it.copy(roundSize = size) }
+            }
+        }
+        // the prayer_log collector from Stage 2 stays here too
         viewModelScope.launch {
             dao.observeByDate(today).collect { entries ->
                 val done = entries.filter { it.isDone }.map { it.prayerName }
@@ -125,6 +133,7 @@ class SalatKuViewModel(
     }
 
     fun setRoundSize(size: Int) {
-        _uiState.update { it.copy(roundSize = size, tasbihCount = 0) }
+        _uiState.update { it.copy(roundSize = size, tasbihCount = 0) } // instant UI feedback
+        viewModelScope.launch { settingsRepository.setRoundSize(size) } // write-through, persisted for next launch
     }
 }
