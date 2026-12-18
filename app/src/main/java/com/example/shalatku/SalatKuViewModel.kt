@@ -2,6 +2,7 @@ package com.example.shalatku
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.shalatku.data.LocationProvider
 import com.example.shalatku.data.PrayerLogDao
 import com.example.shalatku.data.PrayerLogEntry
 import com.example.shalatku.data.PrayerRepository
@@ -21,6 +22,7 @@ import java.time.LocalDate
 class SalatKuViewModel(
     private val dao: PrayerLogDao,
     private val settingsRepository: SalatKuSettingsRepository,
+    private val locationProvider: LocationProvider,
     private val repository: PrayerRepository = PrayerRepository()
 ) : ViewModel() {
 
@@ -44,7 +46,21 @@ class SalatKuViewModel(
         }
     }
 
+    // device location if permission was granted, otherwise a fixed city (Yogyakarta)
+    private suspend fun currentLocation(): Pair<Double, Double> =
+        try {
+            locationProvider.getLastLocation()
+        } catch (e: SecurityException) {
+            null
+        } ?: (-7.7956 to 110.3695)
+
     private var loadJob: Job? = null
+
+    init {
+        // one-shot load at app start so the real schedule shows right away
+        // (placed after loadJob so the first load can still be cancelled)
+        loadPrayers()
+    }
 
     fun loadPrayers(shouldFail: Boolean = false) {
         loadJob?.cancel()
@@ -53,7 +69,12 @@ class SalatKuViewModel(
             try {
                 coroutineScope {
                     val prayersDeferred = async {
-                        if (shouldFail) repository.getPrayersWithFailure() else repository.getPrayers()
+                        if (shouldFail) {
+                            repository.getPrayersWithFailure()
+                        } else {
+                            val (lat, lon) = currentLocation()
+                            repository.getPrayersFromApi(lat, lon)
+                        }
                     }
                     val reminderDeferred = async { repository.getReminder() }
                     val qiblaDeferred = async { repository.getQiblaDirection() }
@@ -63,6 +84,7 @@ class SalatKuViewModel(
                     _uiState.update {
                         it.copy(
                             prayers = prayers,
+                            prayerTimes = PrayerTimesUiState.Success(prayers),
                             reminder = reminder,
                             qiblaDirection = qibla,
                             isLoading = false
@@ -93,7 +115,7 @@ class SalatKuViewModel(
             val newState = if (callCounter % 2 == 0) {
                 PrayerTimesUiState.Error("Failed to load prayer times. Please try again.")
             } else {
-                PrayerTimesUiState.Success(samplePrayers)
+                PrayerTimesUiState.Success(_uiState.value.prayers)
             }
 
             _uiState.update { it.copy(prayerTimes = newState) }
